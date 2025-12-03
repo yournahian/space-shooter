@@ -21,7 +21,6 @@ export default function App() {
 
   // Game state refs
   const scoreRef = useRef(0);
-  // FIX 1: Add default value (0) to useRef
   const animationFrameId = useRef<number>(0);
   const lastTime = useRef<number>(0);
   const lastEnemySpawn = useRef<number>(0);
@@ -32,7 +31,6 @@ export default function App() {
   const enemies = useRef<any[]>([]);
   const particles = useRef<any[]>([]);
   
-  // FIX 2: Explicit Input State to make TypeScript happy
   const input = useRef({ 
     w: false, 
     a: false, 
@@ -47,7 +45,6 @@ export default function App() {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase();
-      // FIX 3: Explicitly check keys instead of dynamic assignment
       if (key === 'w') input.current.w = true;
       if (key === 'a') input.current.a = true;
       if (key === 's') input.current.s = true;
@@ -271,8 +268,8 @@ export default function App() {
     ctx.save();
     ctx.translate(player.current.x, player.current.y);
     ctx.rotate(player.current.angle);
-    ctx.fillStyle = '#3b82f6'; 
-    ctx.shadowColor = '#60a5fa';
+    ctx.fillStyle = '#e8e3d5'; // NEW: Player Color
+    ctx.shadowColor = '#ffffff';
     ctx.shadowBlur = 15;
     ctx.beginPath();
     ctx.moveTo(15, 0);
@@ -284,8 +281,8 @@ export default function App() {
     ctx.restore();
 
     // Draw Bullets
-    ctx.fillStyle = '#fbbf24'; 
-    ctx.shadowColor = '#fbbf24';
+    ctx.fillStyle = '#a9ddd3'; // NEW: Bullet Color
+    ctx.shadowColor = '#a9ddd3';
     ctx.shadowBlur = 5;
     bullets.current.forEach(b => {
         ctx.beginPath();
@@ -380,10 +377,10 @@ export default function App() {
       {gameState === 'start' && (
         <div className="absolute inset-0 flex items-center justify-center bg-slate-900/80 backdrop-blur-sm z-10">
             <div className="bg-slate-800 p-8 rounded-2xl border border-slate-700 shadow-2xl text-center max-w-md animate-in fade-in zoom-in duration-300">
-                <div className="w-20 h-20 bg-blue-500 rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg shadow-blue-500/50">
-                    <Rocket className="w-10 h-10 text-white" />
+                <div className="w-20 h-20 bg-[#e8e3d5] rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg shadow-[#e8e3d5]/50">
+                    <Rocket className="w-10 h-10 text-slate-900" />
                 </div>
-                <h1 className="text-4xl font-black text-white mb-2 tracking-tight">ASTRO DEFENDER</h1>
+                <h1 className="text-4xl font-black text-white mb-2 tracking-tight uppercase">Rialo Defender</h1>
                 <p className="text-slate-400 mb-8">Defend the sector from the incoming swarm.</p>
                 
                 <div className="grid grid-cols-2 gap-4 mb-8 text-sm text-slate-300">
@@ -399,7 +396,7 @@ export default function App() {
 
                 <button 
                     onClick={startGame}
-                    className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 px-6 rounded-xl transition-all transform hover:scale-105 active:scale-95 flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 pointer-events-auto"
+                    className="w-full bg-[#a9ddd3] hover:bg-[#8ccbc0] text-slate-900 font-bold py-4 px-6 rounded-xl transition-all transform hover:scale-105 active:scale-95 flex items-center justify-center gap-2 shadow-lg shadow-[#a9ddd3]/20 pointer-events-auto"
                 >
                     <Play className="w-5 h-5 fill-current" />
                     START MISSION
