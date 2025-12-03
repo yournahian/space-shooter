@@ -21,7 +21,7 @@ export default function App() {
 
   // Game state refs (mutable refs to avoid re-renders during game loop)
   const scoreRef = useRef(0);
-  const animationFrameId = useRef<number>();
+  const animationFrameId = useRef<number>(0);
   const lastTime = useRef<number>(0);
   const lastEnemySpawn = useRef<number>(0);
   
