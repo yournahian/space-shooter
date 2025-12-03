@@ -19,8 +19,9 @@ export default function App() {
   const [highScore, setHighScore] = useState(0);
   const [health, setHealth] = useState(100);
 
-  // Game state refs (mutable refs to avoid re-renders during game loop)
+  // Game state refs
   const scoreRef = useRef(0);
+  // FIX 1: Add default value (0) to useRef
   const animationFrameId = useRef<number>(0);
   const lastTime = useRef<number>(0);
   const lastEnemySpawn = useRef<number>(0);
@@ -30,18 +31,37 @@ export default function App() {
   const bullets = useRef<any[]>([]);
   const enemies = useRef<any[]>([]);
   const particles = useRef<any[]>([]);
-  const input = useRef({ w: false, a: false, s: false, d: false, mouseX: 0, mouseY: 0, mouseDown: false });
+  
+  // FIX 2: Explicit Input State to make TypeScript happy
+  const input = useRef({ 
+    w: false, 
+    a: false, 
+    s: false, 
+    d: false, 
+    mouseX: 0, 
+    mouseY: 0, 
+    mouseDown: false 
+  });
 
   // --- Input Handling ---
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase();
-      if (input.current.hasOwnProperty(key)) input.current[key as keyof typeof input.current] = true;
+      // FIX 3: Explicitly check keys instead of dynamic assignment
+      if (key === 'w') input.current.w = true;
+      if (key === 'a') input.current.a = true;
+      if (key === 's') input.current.s = true;
+      if (key === 'd') input.current.d = true;
     };
+
     const handleKeyUp = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase();
-      if (input.current.hasOwnProperty(key)) input.current[key as keyof typeof input.current] = false;
+      if (key === 'w') input.current.w = false;
+      if (key === 'a') input.current.a = false;
+      if (key === 's') input.current.s = false;
+      if (key === 'd') input.current.d = false;
     };
+
     const handleMouseMove = (e: MouseEvent) => {
       if (!canvasRef.current) return;
       const rect = canvasRef.current.getBoundingClientRect();
@@ -53,8 +73,6 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
-    // Note: Mouse events are attached to window to catch drags outside canvas, 
-    // but calculation relies on canvas bounding rect which is safe.
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mousedown', handleMouseDown);
     window.addEventListener('mouseup', handleMouseUp);
@@ -83,18 +101,16 @@ export default function App() {
     bullets.current = [];
     enemies.current = [];
     particles.current = [];
-    input.current = { ...input.current, mouseDown: false }; // prevent instant shoot
+    input.current.mouseDown = false; 
     
     lastTime.current = performance.now();
     lastEnemySpawn.current = 0;
     
-    // Cancel any existing loop just in case
     if (animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
     animationFrameId.current = requestAnimationFrame(gameLoop);
   };
 
   const spawnEnemy = (width: number, height: number, difficultyMultiplier: number) => {
-    // Spawn from edges
     let x, y;
     if (Math.random() < 0.5) {
       x = Math.random() < 0.5 ? -ENEMY_SIZE : width + ENEMY_SIZE;
@@ -132,7 +148,6 @@ export default function App() {
     const deltaTime = (time - lastTime.current) / 1000;
     lastTime.current = time;
 
-    // Difficulty scaling
     const difficultyMultiplier = 1 + scoreRef.current / 2000;
 
     // --- Update ---
@@ -145,7 +160,6 @@ export default function App() {
     if (input.current.a) dx -= 1;
     if (input.current.d) dx += 1;
 
-    // Normalize diagonal movement
     if (dx !== 0 || dy !== 0) {
       const length = Math.sqrt(dx * dx + dy * dy);
       dx /= length;
@@ -155,19 +169,15 @@ export default function App() {
     player.current.x += dx * PLAYER_SPEED;
     player.current.y += dy * PLAYER_SPEED;
 
-    // Clamp player to screen
     player.current.x = Math.max(PLAYER_SIZE, Math.min(canvas.width - PLAYER_SIZE, player.current.x));
     player.current.y = Math.max(PLAYER_SIZE, Math.min(canvas.height - PLAYER_SIZE, player.current.y));
 
-    // Calculate angle to mouse
     const angle = Math.atan2(input.current.mouseY - player.current.y, input.current.mouseX - player.current.x);
     player.current.angle = angle;
 
     // 2. Shooting
     if (input.current.mouseDown) {
-      // Simple debounce via checking array length or a timer could be added here
-      // For now, we limit fire rate by frames roughly
-      if (time % 150 < 20) { // simple fire rate limiter hack using timestamp
+      if (time % 150 < 20) { 
         bullets.current.push({
             x: player.current.x + Math.cos(angle) * 20,
             y: player.current.y + Math.sin(angle) * 20,
@@ -183,7 +193,6 @@ export default function App() {
       b.x += b.vx;
       b.y += b.vy;
 
-      // Remove off-screen
       if (b.x < 0 || b.x > canvas.width || b.y < 0 || b.y > canvas.height) {
         bullets.current.splice(i, 1);
       }
@@ -207,11 +216,7 @@ export default function App() {
         if (dist < PLAYER_SIZE + ENEMY_SIZE) {
             setHealth(prev => {
                 const newHealth = prev - 20;
-                if (newHealth <= 0) {
-                     // Game Over triggered in React state, but we need to stop loop
-                     // We'll set a flag or let the useEffect dependency handle it
-                     return 0; 
-                }
+                if (newHealth <= 0) return 0; 
                 return newHealth;
             });
             createParticles(e.x, e.y, '#ef4444', 10);
@@ -225,7 +230,6 @@ export default function App() {
             const distB = Math.hypot(b.x - e.x, b.y - e.y);
             
             if (distB < ENEMY_SIZE + BULLET_RADIUS) {
-                // Hit
                 bullets.current.splice(j, 1);
                 e.hp--;
                 
@@ -233,11 +237,11 @@ export default function App() {
                     enemies.current.splice(i, 1);
                     createParticles(e.x, e.y, '#fbbf24', 8);
                     scoreRef.current += 100;
-                    setScore(scoreRef.current); // Sync with React state for UI
+                    setScore(scoreRef.current); 
                 } else {
                     createParticles(e.x, e.y, '#ffffff', 2);
                 }
-                break; // Bullet hit something, stop checking this bullet
+                break; 
             }
         }
     }
@@ -253,10 +257,9 @@ export default function App() {
 
 
     // --- Render ---
-    ctx.fillStyle = '#0f172a'; // Background slate-900
+    ctx.fillStyle = '#0f172a'; 
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Draw Grid (optional retro effect)
     ctx.strokeStyle = '#1e293b';
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -268,10 +271,9 @@ export default function App() {
     ctx.save();
     ctx.translate(player.current.x, player.current.y);
     ctx.rotate(player.current.angle);
-    ctx.fillStyle = '#3b82f6'; // blue-500
+    ctx.fillStyle = '#3b82f6'; 
     ctx.shadowColor = '#60a5fa';
     ctx.shadowBlur = 15;
-    // Draw simple ship shape
     ctx.beginPath();
     ctx.moveTo(15, 0);
     ctx.lineTo(-10, 10);
@@ -282,7 +284,7 @@ export default function App() {
     ctx.restore();
 
     // Draw Bullets
-    ctx.fillStyle = '#fbbf24'; // amber-400
+    ctx.fillStyle = '#fbbf24'; 
     ctx.shadowColor = '#fbbf24';
     ctx.shadowBlur = 5;
     bullets.current.forEach(b => {
@@ -295,12 +297,11 @@ export default function App() {
     enemies.current.forEach(e => {
         ctx.save();
         ctx.translate(e.x, e.y);
-        ctx.fillStyle = '#ef4444'; // red-500
+        ctx.fillStyle = '#ef4444'; 
         ctx.shadowColor = '#ef4444';
         ctx.shadowBlur = 10;
         ctx.fillRect(-ENEMY_SIZE/2, -ENEMY_SIZE/2, ENEMY_SIZE, ENEMY_SIZE);
         
-        // Draw Eyes (to make them look like enemies)
         ctx.fillStyle = 'black';
         ctx.fillRect(-5, -5, 4, 4);
         ctx.fillRect(1, -5, 4, 4);
@@ -316,18 +317,11 @@ export default function App() {
         ctx.fill();
         ctx.globalAlpha = 1.0;
     });
-
-    // Check Game Over via health state
-    // We do this check at the end of render loop to ensure state update happens
-    // Note: We access the state setter outside, but reading it inside the loop via state variable 
-    // might be stale. We rely on the health update logic triggering a re-render/effect which stops the loop.
-    // However, to be instant, we check the temp health value or use a ref for health.
-    // For simplicity in this hybrid approach, we'll continue loop until the useEffect catches the health change.
     
     animationFrameId.current = requestAnimationFrame(gameLoop);
-  }, []); // Dependencies are empty to keep reference stable, using refs for mutable data
+  }, []); 
 
-  // Handle Game Over State Change
+  // Handle Game Over
   useEffect(() => {
     if (health <= 0 && gameState === 'playing') {
         setGameState('gameover');
@@ -345,23 +339,20 @@ export default function App() {
         }
     };
     window.addEventListener('resize', handleResize);
-    handleResize(); // Initial size
+    handleResize(); 
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
   return (
     <div className="relative w-full h-screen bg-slate-900 overflow-hidden font-sans select-none">
       
-      {/* Game Canvas */}
       <canvas 
         ref={canvasRef} 
         className="block w-full h-full cursor-crosshair"
       />
 
-      {/* UI Overlay */}
       <div className="absolute top-0 left-0 w-full p-6 flex justify-between items-start pointer-events-none">
         
-        {/* Health Bar */}
         <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2 text-white font-bold text-xl drop-shadow-md">
                 <ShieldAlert className="w-6 h-6 text-red-500" />
@@ -375,7 +366,6 @@ export default function App() {
             </div>
         </div>
 
-        {/* Score */}
         <div className="flex flex-col items-end">
             <div className="flex items-center gap-2 text-white font-bold text-2xl drop-shadow-md">
                 <Trophy className="w-6 h-6 text-yellow-400" />
@@ -387,7 +377,6 @@ export default function App() {
         </div>
       </div>
 
-      {/* Start Screen */}
       {gameState === 'start' && (
         <div className="absolute inset-0 flex items-center justify-center bg-slate-900/80 backdrop-blur-sm z-10">
             <div className="bg-slate-800 p-8 rounded-2xl border border-slate-700 shadow-2xl text-center max-w-md animate-in fade-in zoom-in duration-300">
@@ -410,7 +399,7 @@ export default function App() {
 
                 <button 
                     onClick={startGame}
-                    className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 px-6 rounded-xl transition-all transform hover:scale-105 active:scale-95 flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20"
+                    className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 px-6 rounded-xl transition-all transform hover:scale-105 active:scale-95 flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 pointer-events-auto"
                 >
                     <Play className="w-5 h-5 fill-current" />
                     START MISSION
@@ -419,7 +408,6 @@ export default function App() {
         </div>
       )}
 
-      {/* Game Over Screen */}
       {gameState === 'gameover' && (
         <div className="absolute inset-0 flex items-center justify-center bg-red-900/40 backdrop-blur-md z-10">
             <div className="bg-slate-900 p-8 rounded-2xl border border-red-500/30 shadow-2xl text-center max-w-md animate-in fade-in zoom-in duration-300">
@@ -428,7 +416,7 @@ export default function App() {
                 
                 <button 
                     onClick={startGame}
-                    className="w-full bg-white hover:bg-slate-200 text-slate-900 font-bold py-4 px-6 rounded-xl transition-all transform hover:scale-105 active:scale-95 flex items-center justify-center gap-2"
+                    className="w-full bg-white hover:bg-slate-200 text-slate-900 font-bold py-4 px-6 rounded-xl transition-all transform hover:scale-105 active:scale-95 flex items-center justify-center gap-2 pointer-events-auto"
                 >
                     <RotateCcw className="w-5 h-5" />
                     RETRY SYSTEM
